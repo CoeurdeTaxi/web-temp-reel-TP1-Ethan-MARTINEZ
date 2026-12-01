@@ -46,4 +46,5 @@ En local, le fichier est `data/database.json` ; son chemin est configurable avec
 
 ## État du projet
 
-Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. API de commandes, SSE, suivi en direct et bonus à implémenter.
+Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
+L'API de commandes, les changements de statut, le SSE, le suivi en direct et les bonus restent à implémenter.

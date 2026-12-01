@@ -47,14 +47,21 @@ export class Store {
   }
 
   // Sérialiser les modifications pour éviter que deux opérations écrasent leurs données.
-  update(change: (data: StoreData) => void): Promise<void> {
+  update<T>(change: (data: StoreData) => T): Promise<T> {
     const operation = this.pendingWrite.then(async () => {
       const data = await this.snapshot();
-      change(data);
-      await this.db.push("/", data, true);
+      const previous = structuredClone(data);
+      const result = change(data);
+      try {
+        await this.db.push("/", data, true);
+      } catch (error: unknown) {
+        this.db.resetData(previous);
+        throw error;
+      }
+      return result;
     });
 
-    this.pendingWrite = operation.catch(() => undefined);
+    this.pendingWrite = operation.then(() => undefined, () => undefined);
     return operation;
   }
 
