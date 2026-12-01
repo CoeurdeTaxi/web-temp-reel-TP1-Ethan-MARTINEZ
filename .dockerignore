@@ -1,0 +1,15 @@
+node_modules
+.npm-cache
+dist
+.git
+.idea
+.vscode
+.env
+.env.*
+tmp
+temp
+coverage
+data
+*.log
+*.tsbuildinfo
+*.zip

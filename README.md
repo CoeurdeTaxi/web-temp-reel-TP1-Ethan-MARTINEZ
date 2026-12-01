@@ -4,7 +4,20 @@ Suivi de commandes en temps réel avec Express 5 et TypeScript.
 
 [Dépôt Git](https://github.com/CoeurdeTaxi/web-temp-reel-TP1-Ethan-MARTINEZ)
 
-## Lancement
+## Docker
+
+Prérequis : Docker avec Compose. Depuis le dossier du projet :
+
+```sh
+docker compose up --build -d
+```
+
+Ouvrir http://localhost:3000. Aucun fichier `.env` n'est nécessaire.
+Le volume `app-data` est prévu pour les données JsonDB dans `/app/data`.
+
+Pour arrêter : `docker compose down`. Le volume est conservé.
+
+## Lancement local
 
 Prérequis : Node.js 18+ et npm.
 
@@ -28,4 +41,4 @@ Ouvrir http://localhost:3000. Pour personnaliser le port, copier `.env.example` 
 
 ## État du projet
 
-Serveur et fichiers statiques disponibles.
+Serveur, fichiers statiques et configuration Docker disponibles. Persistance JsonDB, API de commandes, SSE, suivi en direct et bonus à implémenter.
