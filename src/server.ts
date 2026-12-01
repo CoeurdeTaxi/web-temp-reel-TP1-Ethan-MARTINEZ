@@ -15,7 +15,7 @@ async function start(): Promise<void> {
   const events = new BusinessEvents();
   const orders = new OrderService(store, events);
   await orders.resumeDeliveries();
-  const app = createApp(store, orders);
+  const app = createApp(store, orders, events);
 
   const server = app.listen(port, "0.0.0.0", () => {
     console.log(`Serveur disponible sur http://localhost:${port}`);

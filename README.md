@@ -39,7 +39,7 @@ En local, le fichier est `data/database.json` ; son chemin est configurable avec
 
 ## Routes
 
-Les routes `/api` renvoient du JSON. Les identifiants sont des entiers strictement positifs.
+Les routes REST `/api` renvoient du JSON. Les identifiants sont des entiers strictement positifs.
 
 | Méthode | Route | Corps JSON | Réponse réussie | Refus possibles |
 | --- | --- | --- | --- | --- |
@@ -78,9 +78,37 @@ Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)"
 Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)/cancel" -Method Post
 ```
 
+## Temps réel (SSE)
+
+| Méthode | Route | Événements reçus | Réponse |
+| --- | --- | --- | --- |
+| GET | `/api/events` | Toutes les commandes et variations de stock | 200, flux SSE |
+| GET | `/api/products/events` | Variations de stock uniquement | 200, flux SSE |
+| GET | `/api/orders/:id/events` | Commande indiquée uniquement, filtrée côté serveur | 200, flux SSE ; 400 si identifiant invalide, 404 si commande inexistante |
+
+Les connexions restent ouvertes avec `Content-Type: text/event-stream`. Elles diffusent les modifications survenues à partir de l'abonnement. Les abonnés sont retirés à la fermeture de leur connexion.
+
+| Nom d'événement | Champ `data` |
+| --- | --- |
+| `order.created` | Commande créée |
+| `order.status_changed` | Commande après changement de statut, livraison automatique comprise |
+| `order.cancelled` | Commande annulée |
+| `stock.updated` | Produit avec son nouveau stock |
+
+Chaque événement contient un objet JSON et se termine par une ligne vide :
+
+```text
+event: order.status_changed
+data: {"id":1,"userId":1,"productId":1,"quantity":1,"status":"shipped","createdAt":"2026-12-01T12:00:00.000Z"}
+
+```
+
+Pour observer le flux dans un terminal : `curl.exe -N http://localhost:3000/api/events`.
+Créer ou modifier une commande depuis un autre terminal pour voir les événements.
+
 ## État du projet
 
 Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
 Les commandes suivent les statuts `preparing → shipped → delivered`. L'annulation est possible uniquement en préparation et restitue le stock une seule fois ; la commande est conservée avec le statut `cancelled`.
 La livraison est automatique 20 secondes après l'expédition. L'échéance est persistée : au redémarrage, le serveur reprend le délai restant ou livre immédiatement si elle est dépassée. Une ancienne commande expédiée sans échéance reçoit un délai de 20 secondes au démarrage.
-L'API REST est disponible. Le SSE, le suivi en direct et les bonus restent à implémenter.
+L'API REST et les flux SSE sont disponibles. La page de suivi et les bonus restent à implémenter.

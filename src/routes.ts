@@ -2,6 +2,8 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { BusinessError } from "./errors";
 import { OrderService } from "./orders";
 import { Store } from "./storage";
+import { BusinessEvents } from "./events";
+import { openEventStream } from "./sse";
 
 function parseId(value: unknown): number {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
@@ -17,8 +19,23 @@ function requireJson(request: Request, _response: Response, next: NextFunction):
   next();
 }
 
-export function createApiRouter(store: Store, orders: OrderService): Router {
+export function createApiRouter(store: Store, orders: OrderService, events: BusinessEvents): Router {
   const router = Router();
+
+  router.get("/events", (_request, response) => {
+    openEventStream(response, events, () => true);
+  });
+
+  router.get("/products/events", (_request, response) => {
+    openEventStream(response, events, (event) => event.type === "stock.updated");
+  });
+
+  router.get("/orders/:id/events", async (request, response) => {
+    const id = parseId(request.params.id);
+    const exists = (await store.read()).orders.some((order) => order.id === id);
+    if (!exists) throw new BusinessError("ORDER_NOT_FOUND", 404, "Commande introuvable.");
+    openEventStream(response, events, (event) => event.type !== "stock.updated" && event.order.id === id);
+  });
 
   router.get("/users", async (_request, response) => {
     response.json((await store.read()).users);

@@ -4,8 +4,9 @@ import { BusinessError } from "./errors";
 import { OrderService } from "./orders";
 import { createApiRouter } from "./routes";
 import { Store } from "./storage";
+import { BusinessEvents } from "./events";
 
-export function createApp(store: Store, orders: OrderService) {
+export function createApp(store: Store, orders: OrderService, events: BusinessEvents) {
   const app = express();
 
   app.use(express.json());
@@ -14,7 +15,7 @@ export function createApp(store: Store, orders: OrderService) {
     response.status(200).json({ status: "ok" });
   });
 
-  app.use("/api", createApiRouter(store, orders));
+  app.use("/api", createApiRouter(store, orders, events));
   app.use(express.static(path.join(__dirname, "..", "public")));
 
   app.use((_request, response) => {
