@@ -43,7 +43,8 @@ Les routes REST `/api` renvoient du JSON. Les identifiants sont des entiers stri
 
 | Méthode | Route | Corps JSON | Réponse réussie | Refus possibles |
 | --- | --- | --- | --- | --- |
-| GET | `/` | — | 200, page d'accueil | — |
+| GET | `/` | — | 200, formulaire de recherche de commande | — |
+| GET | `/suivi.html?id=1` | — | 200, page de suivi ; numéro requis dans `id` | Erreur affichée si numéro invalide ou commande absente |
 | GET | `/health` | — | 200, `{"status":"ok"}` | — |
 | GET | `/api/users` | — | 200, tableau d'utilisateurs | — |
 | GET | `/api/products` | — | 200, tableau de produits avec leur stock | — |
@@ -106,9 +107,15 @@ data: {"id":1,"userId":1,"productId":1,"quantity":1,"status":"shipped","createdA
 Pour observer le flux dans un terminal : `curl.exe -N http://localhost:3000/api/events`.
 Créer ou modifier une commande depuis un autre terminal pour voir les événements.
 
+## Suivi d'une commande
+
+Ouvrir http://localhost:3000 et saisir le numéro de commande, ou accéder directement à `/suivi.html?id=1`.
+La page affiche le statut, le produit, la quantité et la date de création. Elle suit uniquement le flux de cette commande et se met à jour sans rechargement, livraison automatique comprise.
+L'état est relu à l'ouverture et à la reconnexion du flux pour récupérer le statut courant. La connexion est fermée lorsque la page est quittée.
+
 ## État du projet
 
 Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
 Les commandes suivent les statuts `preparing → shipped → delivered`. L'annulation est possible uniquement en préparation et restitue le stock une seule fois ; la commande est conservée avec le statut `cancelled`.
 La livraison est automatique 20 secondes après l'expédition. L'échéance est persistée : au redémarrage, le serveur reprend le délai restant ou livre immédiatement si elle est dépassée. Une ancienne commande expédiée sans échéance reçoit un délai de 20 secondes au démarrage.
-L'API REST et les flux SSE sont disponibles. La page de suivi et les bonus restent à implémenter.
+L'API REST, les flux SSE et la page de suivi sont disponibles. Les bonus restent à implémenter.

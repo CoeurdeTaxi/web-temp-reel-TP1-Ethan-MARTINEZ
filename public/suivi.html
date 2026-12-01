@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Suivre ma commande</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/suivi.js" defer></script>
+  </head>
+  <body>
+    <main class="card">
+      <a class="back" href="/">Rechercher une commande</a>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Suivi de livraison</p>
+          <h1 id="title">Votre commande</h1>
+        </div>
+        <span id="connection" class="connection" role="status">Chargement…</span>
+      </div>
+
+      <div id="error" class="error" role="alert" hidden></div>
+      <button id="retry" type="button" hidden>Réessayer</button>
+
+      <section id="details" aria-label="État de la commande" hidden>
+        <div class="status-panel" aria-live="polite" aria-atomic="true">
+          <h2 id="status"></h2>
+          <p id="description"></p>
+        </div>
+        <ol id="progress" class="progress" aria-label="Étapes de livraison">
+          <li data-step="preparing">En préparation</li>
+          <li data-step="shipped">Expédiée</li>
+          <li data-step="delivered">Livrée</li>
+        </ol>
+        <dl class="summary">
+          <div><dt>Produit</dt><dd id="product"></dd></div>
+          <div><dt>Quantité</dt><dd id="quantity"></dd></div>
+          <div><dt>Commande passée le</dt><dd id="created-at"></dd></div>
+        </dl>
+        <p class="note">Cette page se met à jour automatiquement.</p>
+      </section>
+      <noscript><p class="error">Activez JavaScript pour suivre votre commande en direct.</p></noscript>
+    </main>
+  </body>
+</html>

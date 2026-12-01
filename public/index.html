@@ -4,11 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Suivi de commandes</title>
+    <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <main>
+    <main class="card">
+      <p class="eyebrow">Votre boutique</p>
       <h1>Suivi de commandes</h1>
-      <p>Le suivi des commandes en direct sera bientôt disponible.</p>
+      <p class="intro">Retrouvez votre commande et suivez sa livraison en direct.</p>
+      <form action="/suivi.html" method="get">
+        <label for="order-id">Numéro de commande</label>
+        <input id="order-id" name="id" type="number" min="1" max="9007199254740991" step="1" placeholder="Ex. : 12" required>
+        <button type="submit">Suivre ma commande</button>
+      </form>
     </main>
   </body>
 </html>
