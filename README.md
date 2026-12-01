@@ -39,13 +39,47 @@ En local, le fichier est `data/database.json` ; son chemin est configurable avec
 
 ## Routes
 
-| Méthode | Route | Réponse |
-| --- | --- | --- |
-| GET | `/` | Page d'accueil (200) |
-| GET | `/health` | `{"status":"ok"}` (200) |
+Les routes `/api` renvoient du JSON. Les identifiants sont des entiers strictement positifs.
+
+| Méthode | Route | Corps JSON | Réponse réussie | Refus possibles |
+| --- | --- | --- | --- | --- |
+| GET | `/` | — | 200, page d'accueil | — |
+| GET | `/health` | — | 200, `{"status":"ok"}` | — |
+| GET | `/api/users` | — | 200, tableau d'utilisateurs | — |
+| GET | `/api/products` | — | 200, tableau de produits avec leur stock | — |
+| GET | `/api/orders` | — | 200, tableau de commandes, annulées comprises | — |
+| GET | `/api/orders/:id` | — | 200, commande | 400, 404 |
+| POST | `/api/orders` | `{"userId":1,"productId":1,"quantity":2}` | 201, commande créée et en-tête `Location` | 400, 404, 409, 415 |
+| PATCH | `/api/orders/:id/status` | `{"status":"shipped"}` | 200, commande modifiée | 400, 404, 409, 415 |
+| POST | `/api/orders/:id/cancel` | — | 200, commande annulée | 400, 404, 409 |
+
+Création : `userId`, `productId` et `quantity` sont obligatoires, numériques et entiers strictement positifs. Le client et le produit doivent exister et le stock doit être suffisant.
+Statuts acceptés : `preparing`, `shipped`, `delivered`, `cancelled`. Seuls `preparing → shipped → delivered` et `preparing → cancelled` sont autorisés. Le statut `cancelled` peut aussi être demandé via PATCH ; la commande n'est jamais supprimée.
+
+Pour POST `/api/orders` et PATCH, utiliser `Content-Type: application/json`. Les corps JSON sont limités à 100 Ko (413 au-delà).
+Les erreurs ont le format `{"error":{"code":"INSUFFICIENT_STOCK","message":"Stock insuffisant."}}`.
+
+| Code HTTP | Codes d'erreur |
+| --- | --- |
+| 400 | `INVALID_INPUT` (champs, identifiant ou statut invalides), `INVALID_JSON` (JSON mal formé) |
+| 404 | `USER_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `ORDER_NOT_FOUND`, `ROUTE_NOT_FOUND` |
+| 409 | `INSUFFICIENT_STOCK`, `INVALID_TRANSITION` |
+| 413 | `PAYLOAD_TOO_LARGE` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` |
+| 500 | `INTERNAL_ERROR`, `ORDER_ID_EXHAUSTED` |
+
+Une erreur interne peut survenir sur toute route. Un refus métier ne modifie ni les commandes ni le stock.
+
+Exemple PowerShell :
+
+```powershell
+$order = Invoke-RestMethod http://localhost:3000/api/orders -Method Post -ContentType 'application/json' -Body '{"userId":1,"productId":1,"quantity":1}'
+Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)"
+Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)/cancel" -Method Post
+```
 
 ## État du projet
 
 Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
 Les commandes suivent les statuts `preparing → shipped → delivered`. L'annulation est possible uniquement en préparation et restitue le stock une seule fois ; la commande est conservée avec le statut `cancelled`.
-L'API de commandes, la livraison automatique, le SSE, le suivi en direct et les bonus restent à implémenter.
+L'API REST est disponible. La livraison automatique, le SSE, le suivi en direct et les bonus restent à implémenter.
