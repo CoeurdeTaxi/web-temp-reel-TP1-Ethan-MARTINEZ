@@ -2,12 +2,14 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Config, JsonDB } from "node-json-db";
 import type { Order, Product, User } from "./types";
+import type { OrderEvent } from "./events";
 
 export type StoreData = {
   users: User[];
   products: Product[];
   orders: Order[];
   deliveryDeadlines?: Record<string, number>;
+  orderEvents?: OrderEvent[];
 };
 
 const initialData: StoreData = {
@@ -69,7 +71,7 @@ export class Store {
   private async snapshot(): Promise<StoreData> {
     const data = structuredClone(await this.db.getObject<StoreData>("/"));
     // JsonDB convertit les dates ISO en Date à la lecture ; le sujet exige une chaîne.
-    for (const order of data.orders) {
+    for (const order of [...data.orders, ...(data.orderEvents ?? []).map((event) => event.order)]) {
       const createdAt: unknown = order.createdAt;
       if (createdAt instanceof Date) order.createdAt = createdAt.toISOString();
     }

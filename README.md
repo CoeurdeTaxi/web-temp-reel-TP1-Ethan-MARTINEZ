@@ -85,9 +85,13 @@ Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)/cancel" -Method
 | --- | --- | --- | --- |
 | GET | `/api/events` | Toutes les commandes et variations de stock | 200, flux SSE |
 | GET | `/api/products/events` | Variations de stock uniquement | 200, flux SSE |
-| GET | `/api/orders/:id/events` | Commande indiquée uniquement, filtrée côté serveur | 200, flux SSE ; 400 si identifiant invalide, 404 si commande inexistante |
+| GET | `/api/orders/:id/events` | Commande indiquée uniquement, filtrée côté serveur ; reprise avec `Last-Event-ID` | 200, flux SSE ; 400 si identifiant ou curseur invalide, 404 si commande inexistante |
 
-Les connexions restent ouvertes avec `Content-Type: text/event-stream`. Elles diffusent les modifications survenues à partir de l'abonnement. Les abonnés sont retirés à la fermeture de leur connexion.
+Les connexions restent ouvertes avec `Content-Type: text/event-stream`. Les abonnés sont retirés à la fermeture de leur connexion.
+Les événements de commande ont un champ SSE `id`, croissant et persisté avec leur historique dans JsonDB, dans la même écriture que la modification métier.
+Sur le flux d'une commande, le navigateur renvoie automatiquement `Last-Event-ID` après une coupure. Le serveur rejoue uniquement les événements de cette commande dont l'identifiant est supérieur, dans l'ordre et sans doublon avec le direct.
+À la première connexion, une trame `id` sans données établit le point de reprise. Sans `Last-Event-ID`, seules les nouvelles modifications sont diffusées. Les flux global et de stock diffusent uniquement le direct.
+Un curseur non entier, négatif ou supérieur au dernier événement enregistré renvoie 400 avec `INVALID_EVENT_ID`. L'historique est conservé sans expiration ; seuls les événements enregistrés depuis l'ajout de cet historique peuvent être rejoués.
 
 | Nom d'événement | Champ `data` |
 | --- | --- |
@@ -99,6 +103,7 @@ Les connexions restent ouvertes avec `Content-Type: text/event-stream`. Elles di
 Chaque événement contient un objet JSON et se termine par une ligne vide :
 
 ```text
+id: 3
 event: order.status_changed
 data: {"id":1,"userId":1,"productId":1,"quantity":1,"status":"shipped","createdAt":"2026-12-01T12:00:00.000Z"}
 
@@ -118,4 +123,4 @@ L'état est relu à l'ouverture et à la reconnexion du flux pour récupérer le
 Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
 Les commandes suivent les statuts `preparing → shipped → delivered`. L'annulation est possible uniquement en préparation et restitue le stock une seule fois ; la commande est conservée avec le statut `cancelled`.
 La livraison est automatique 20 secondes après l'expédition. L'échéance est persistée : au redémarrage, le serveur reprend le délai restant ou livre immédiatement si elle est dépassée. Une ancienne commande expédiée sans échéance reçoit un délai de 20 secondes au démarrage.
-L'API REST, les flux SSE et la page de suivi sont disponibles. Les bonus restent à implémenter.
+L'API REST, les flux SSE, la page de suivi et la reprise des événements manqués sont disponibles. L'arrêt du flux à la clôture, le délai de reconnexion imposé et le maintien des connexions inactives restent à implémenter.

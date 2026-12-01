@@ -22,19 +22,29 @@ function requireJson(request: Request, _response: Response, next: NextFunction):
 export function createApiRouter(store: Store, orders: OrderService, events: BusinessEvents): Router {
   const router = Router();
 
-  router.get("/events", (_request, response) => {
-    openEventStream(response, events, () => true);
+  router.get("/events", async (_request, response) => {
+    await openEventStream(response, events, () => true);
   });
 
-  router.get("/products/events", (_request, response) => {
-    openEventStream(response, events, (event) => event.type === "stock.updated");
+  router.get("/products/events", async (_request, response) => {
+    await openEventStream(response, events, (event) => event.type === "stock.updated");
   });
 
   router.get("/orders/:id/events", async (request, response) => {
     const id = parseId(request.params.id);
+    const header = request.get("Last-Event-ID");
+    if (header !== undefined && (!/^(0|[1-9]\d*)$/.test(header) || !Number.isSafeInteger(Number(header)))) {
+      throw new BusinessError("INVALID_EVENT_ID", 400, "Last-Event-ID doit être un entier positif ou nul.");
+    }
     const exists = (await store.read()).orders.some((order) => order.id === id);
     if (!exists) throw new BusinessError("ORDER_NOT_FOUND", 404, "Commande introuvable.");
-    openEventStream(response, events, (event) => event.type !== "stock.updated" && event.order.id === id);
+    await openEventStream(response, events, (event) => event.type !== "stock.updated" && event.order.id === id, {
+      lastEventId: header === undefined ? undefined : Number(header),
+      load: async () => {
+        const history = (await store.read()).orderEvents ?? [];
+        return { history, cursor: history[history.length - 1]?.id ?? 0 };
+      },
+    });
   });
 
   router.get("/users", async (_request, response) => {

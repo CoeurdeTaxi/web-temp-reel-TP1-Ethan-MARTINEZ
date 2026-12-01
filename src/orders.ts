@@ -1,5 +1,5 @@
 import { BusinessError } from "./errors";
-import { BusinessEvents } from "./events";
+import { BusinessEvents, recordOrderEvent } from "./events";
 import { Store } from "./storage";
 import type { Order, Product, Status } from "./types";
 
@@ -65,10 +65,11 @@ export class OrderService {
 
       product.stock -= quantity;
       data.orders.push(order);
-      return { order, product: { ...product } };
+      const event = recordOrderEvent(data, "order.created", order);
+      return { order, product: { ...product }, event };
     });
 
-    this.events.publish({ type: "order.created", order: result.order });
+    this.events.publish(result.event);
     this.events.publish({ type: "stock.updated", product: result.product });
     return { ...result.order };
   }
@@ -108,7 +109,8 @@ export class OrderService {
       } else if (data.deliveryDeadlines) {
         delete data.deliveryDeadlines[id];
       }
-      return { order: { ...order }, product: product ? { ...product } : undefined, deliveryAt };
+      const event = recordOrderEvent(data, status === "cancelled" ? "order.cancelled" : "order.status_changed", order);
+      return { order: { ...order }, product: product ? { ...product } : undefined, deliveryAt, event };
     });
 
     if (result.deliveryAt !== undefined) {
@@ -119,10 +121,7 @@ export class OrderService {
       this.deliveryTimers.delete(result.order.id);
     }
 
-    this.events.publish({
-      type: status === "cancelled" ? "order.cancelled" : "order.status_changed",
-      order: result.order,
-    });
+    this.events.publish(result.event);
     if (result.product) {
       this.events.publish({ type: "stock.updated", product: result.product });
     }

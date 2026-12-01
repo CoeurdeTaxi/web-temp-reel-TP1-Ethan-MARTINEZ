@@ -1,10 +1,22 @@
 import type { Order, Product } from "./types";
+import type { StoreData } from "./storage";
 
-export type BusinessEvent =
-  | { type: "order.created"; order: Order }
-  | { type: "order.status_changed"; order: Order }
-  | { type: "order.cancelled"; order: Order }
-  | { type: "stock.updated"; product: Product };
+export type OrderEvent = {
+  id: number;
+  type: "order.created" | "order.status_changed" | "order.cancelled";
+  order: Order;
+};
+
+export type BusinessEvent = OrderEvent | { type: "stock.updated"; product: Product };
+
+export function recordOrderEvent(data: StoreData, type: OrderEvent["type"], order: Order): OrderEvent {
+  const history = data.orderEvents ??= [];
+  const id = (history[history.length - 1]?.id ?? 0) + 1;
+  if (!Number.isSafeInteger(id)) throw new Error("Identifiants d'événements épuisés.");
+  const event: OrderEvent = { id, type, order: { ...order } };
+  history.push(event);
+  return event;
+}
 
 type Listener = (event: BusinessEvent) => void;
 
