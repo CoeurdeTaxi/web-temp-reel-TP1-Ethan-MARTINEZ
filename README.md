@@ -13,7 +13,7 @@ docker compose up --build -d
 ```
 
 Ouvrir http://localhost:3000. Aucun fichier `.env` n'est nécessaire.
-Le volume `app-data` est prévu pour les données JsonDB dans `/app/data`.
+Les données JsonDB sont conservées dans le volume `app-data`, dans `/app/data/database.json`.
 
 Pour arrêter : `docker compose down`. Le volume est conservé.
 
@@ -32,6 +32,11 @@ Ouvrir http://localhost:3000. Pour personnaliser le port, copier `.env.example` 
 `npm run dev` compile puis démarre le serveur, sans rechargement automatique.
 `npm run typecheck` vérifie le typage.
 
+## Données
+
+Au premier démarrage, la base contient deux utilisateurs, trois produits et aucune commande. Les données existantes sont conservées au redémarrage.
+En local, le fichier est `data/database.json` ; son chemin est configurable avec `DB_FILE` dans `.env`.
+
 ## Routes
 
 | Méthode | Route | Réponse |
@@ -41,4 +46,4 @@ Ouvrir http://localhost:3000. Pour personnaliser le port, copier `.env.example` 
 
 ## État du projet
 
-Serveur, fichiers statiques et configuration Docker disponibles. Persistance JsonDB, API de commandes, SSE, suivi en direct et bonus à implémenter.
+Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. API de commandes, SSE, suivi en direct et bonus à implémenter.
