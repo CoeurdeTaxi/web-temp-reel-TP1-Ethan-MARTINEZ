@@ -29,6 +29,8 @@ function parseInput(input: unknown): CreateOrderInput {
 }
 
 export class OrderService {
+  private readonly deliveryTimers = new Map<number, NodeJS.Timeout>();
+
   constructor(
     private readonly store: Store,
     private readonly events: BusinessEvents,
@@ -98,8 +100,24 @@ export class OrderService {
       }
 
       order.status = status;
-      return { order: { ...order }, product: product ? { ...product } : undefined };
+      let deliveryAt: number | undefined;
+      if (status === "shipped") {
+        deliveryAt = Date.now() + 20_000;
+        data.deliveryDeadlines ??= {};
+        data.deliveryDeadlines[id] = deliveryAt;
+      } else if (data.deliveryDeadlines) {
+        delete data.deliveryDeadlines[id];
+      }
+      return { order: { ...order }, product: product ? { ...product } : undefined, deliveryAt };
     });
+
+    if (result.deliveryAt !== undefined) {
+      this.scheduleDelivery(result.order.id, result.deliveryAt);
+    } else {
+      const timer = this.deliveryTimers.get(result.order.id);
+      if (timer) clearTimeout(timer);
+      this.deliveryTimers.delete(result.order.id);
+    }
 
     this.events.publish({
       type: status === "cancelled" ? "order.cancelled" : "order.status_changed",
@@ -113,5 +131,36 @@ export class OrderService {
 
   cancel(id: unknown): Promise<Order> {
     return this.changeStatus(id, "cancelled");
+  }
+
+  async resumeDeliveries(): Promise<void> {
+    const pending = await this.store.update((data) => {
+      return data.orders.filter((order) => order.status === "shipped").map((order) => {
+        data.deliveryDeadlines ??= {};
+        // Compatibilité avec les commandes expédiées avant l'ajout de la livraison automatique.
+        const deadline = data.deliveryDeadlines[order.id] ?? Date.now() + 20_000;
+        data.deliveryDeadlines[order.id] = deadline;
+        return { id: order.id, deadline };
+      });
+    });
+    for (const { id, deadline } of pending) {
+      this.scheduleDelivery(id, deadline);
+    }
+  }
+
+  private scheduleDelivery(id: number, deadline: number): void {
+    if (this.deliveryTimers.has(id)) return;
+
+    const timer = setTimeout(() => {
+      this.deliveryTimers.delete(id);
+      void this.changeStatus(id, "delivered").catch((error: unknown) => {
+        // Une livraison manuelle peut avoir terminé la commande entre-temps.
+        if (error instanceof BusinessError && error.code === "INVALID_TRANSITION") return;
+        console.error(`Impossible de livrer automatiquement la commande ${id} :`, error);
+      });
+    }, Math.max(0, deadline - Date.now()));
+
+    timer.unref();
+    this.deliveryTimers.set(id, timer);
   }
 }

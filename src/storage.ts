@@ -7,6 +7,7 @@ export type StoreData = {
   users: User[];
   products: Product[];
   orders: Order[];
+  deliveryDeadlines?: Record<string, number>;
 };
 
 const initialData: StoreData = {

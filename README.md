@@ -82,4 +82,5 @@ Invoke-RestMethod "http://localhost:3000/api/orders/$($order.id)/cancel" -Method
 
 Serveur, fichiers statiques, Docker et persistance JsonDB disponibles. La création de commandes valide le client, le produit et la quantité, puis déduit le stock et produit des événements internes après enregistrement.
 Les commandes suivent les statuts `preparing → shipped → delivered`. L'annulation est possible uniquement en préparation et restitue le stock une seule fois ; la commande est conservée avec le statut `cancelled`.
-L'API REST est disponible. La livraison automatique, le SSE, le suivi en direct et les bonus restent à implémenter.
+La livraison est automatique 20 secondes après l'expédition. L'échéance est persistée : au redémarrage, le serveur reprend le délai restant ou livre immédiatement si elle est dépassée. Une ancienne commande expédiée sans échéance reçoit un délai de 20 secondes au démarrage.
+L'API REST est disponible. Le SSE, le suivi en direct et les bonus restent à implémenter.
