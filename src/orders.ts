@@ -1,12 +1,17 @@
 import { BusinessError } from "./errors";
 import { BusinessEvents } from "./events";
 import { Store } from "./storage";
-import type { Order } from "./types";
+import type { Order, Product, Status } from "./types";
 
 type CreateOrderInput = Pick<Order, "userId" | "productId" | "quantity">;
 
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function isStatus(value: unknown): value is Status {
+  return value === "preparing" || value === "shipped"
+    || value === "delivered" || value === "cancelled";
 }
 
 function parseInput(input: unknown): CreateOrderInput {
@@ -64,5 +69,49 @@ export class OrderService {
     this.events.publish({ type: "order.created", order: result.order });
     this.events.publish({ type: "stock.updated", product: result.product });
     return { ...result.order };
+  }
+
+  async changeStatus(id: unknown, status: unknown): Promise<Order> {
+    if (!isPositiveInteger(id) || !isStatus(status)) {
+      throw new BusinessError("INVALID_INPUT", 400, "Identifiant ou statut invalide.");
+    }
+
+    const result = await this.store.update((data) => {
+      const order = data.orders.find((item) => item.id === id);
+      if (!order) {
+        throw new BusinessError("ORDER_NOT_FOUND", 404, "Commande introuvable.");
+      }
+
+      const allowed = (order.status === "preparing" && (status === "shipped" || status === "cancelled"))
+        || (order.status === "shipped" && status === "delivered");
+      if (!allowed) {
+        throw new BusinessError("INVALID_TRANSITION", 409, "Ce changement de statut n'est pas autorisé.");
+      }
+
+      let product: Product | undefined;
+      if (status === "cancelled") {
+        product = data.products.find((item) => item.id === order.productId);
+        if (!product) {
+          throw new BusinessError("PRODUCT_NOT_FOUND", 404, "Produit introuvable.");
+        }
+        product.stock += order.quantity;
+      }
+
+      order.status = status;
+      return { order: { ...order }, product: product ? { ...product } : undefined };
+    });
+
+    this.events.publish({
+      type: status === "cancelled" ? "order.cancelled" : "order.status_changed",
+      order: result.order,
+    });
+    if (result.product) {
+      this.events.publish({ type: "stock.updated", product: result.product });
+    }
+    return result.order;
+  }
+
+  cancel(id: unknown): Promise<Order> {
+    return this.changeStatus(id, "cancelled");
   }
 }

@@ -2,6 +2,8 @@ import type { Order, Product } from "./types";
 
 export type BusinessEvent =
   | { type: "order.created"; order: Order }
+  | { type: "order.status_changed"; order: Order }
+  | { type: "order.cancelled"; order: Order }
   | { type: "stock.updated"; product: Product };
 
 type Listener = (event: BusinessEvent) => void;
